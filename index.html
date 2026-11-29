@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Math Challenge — TikTok LIVE</title>
+<style>
+  :root {
+    --cyan: #22d3ee;
+    --blue: #4f8cff;
+    --green: #34f5a0;
+    --gold: #fbbf24;
+    --silver: #cbd5e1;
+    --bronze: #fb923c;
+    --muted: #8087b3;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%; overflow: hidden; background: #05060f; color: #fff;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  }
+
+  /* ===== Сцена 540x960 (вертикальный формат как у стрима) ===== */
+  #stage {
+    position: absolute; left: 50%; top: 50%;
+    width: 540px; height: 960px; transform-origin: center center;
+    overflow: hidden;
+    background:
+      radial-gradient(120% 55% at 25% 8%, rgba(70, 50, 170, .55) 0%, transparent 60%),
+      radial-gradient(90% 50% at 85% 62%, rgba(14, 90, 110, .45) 0%, transparent 65%),
+      linear-gradient(#0d0a24, #05060f);
+  }
+
+  .badge {
+    margin: 18px auto 0; width: 466px; height: 46px;
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    border-radius: 999px; border: 1px solid rgba(255,255,255,.1);
+    background: rgba(255,255,255,.05);
+    font-weight: 900; font-size: 24px; letter-spacing: .16em;
+  }
+  .badge b { color: #6366f1; font-weight: 900; }
+  .badge .bolt { color: #6d7cff; font-size: 22px; }
+  .challenge {
+    text-align: center; margin-top: 10px; font-weight: 800; font-size: 14px;
+    letter-spacing: .5em; color: #4a5078;
+  }
+  .challenge span { color: #6a7099; }
+
+  .card {
+    position: relative; margin: 10px 8px 0; height: 344px;
+    border-radius: 30px; border: 1px solid rgba(255,255,255,.09);
+    background: linear-gradient(165deg, rgba(60,48,140,.38), rgba(8,18,38,.55));
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 16px 6px 12px;
+    transition: border-color .4s, box-shadow .4s;
+  }
+  .card::before {
+    content: ""; position: absolute; top: -1px; left: 12%; right: 12%; height: 2px;
+    background: linear-gradient(90deg, transparent, #7c5cff, transparent);
+  }
+  .phase-answer .card { border-color: rgba(52,245,160,.25); box-shadow: 0 0 40px rgba(52,245,160,.08) inset; }
+  .phase-answer .card::before { background: linear-gradient(90deg, transparent, var(--green), transparent); }
+
+  .card-label {
+    display: flex; align-items: center; gap: 16px;
+    font-weight: 900; font-size: 15px; letter-spacing: .4em; color: #8f95bd;
+  }
+  .phase-answer .card-label .ph { color: var(--green); }
+  .dots { display: flex; gap: 6px; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: #3a3f66; display: block; }
+  .dots i:first-child { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  .lvl { font-size: 11px; letter-spacing: .25em; padding: 3px 9px; border-radius: 999px; border: 1px solid currentColor; opacity: .85; }
+  .lvl.easy { color: #5eead4; } .lvl.medium { color: var(--gold); } .lvl.hard { color: #fb7185; }
+
+  .expr {
+    width: 100%; text-align: center; white-space: nowrap; overflow: hidden;
+    font-weight: 900; line-height: 1.1; padding: 0 14px;
+    text-shadow: 0 6px 24px rgba(0,0,0,.45);
+  }
+  .expr .op { color: var(--cyan); margin: 0 .16em; }
+  .expr .par { color: #7c86c9; font-weight: 700; }
+
+  .eq { display: flex; align-items: center; justify-content: center; gap: 48px; height: 100px; }
+  .eq .sign { width: 62px; }
+  .eq .sign i { display: block; height: 9px; border-radius: 3px; background: #6c7396; margin: 8px 0; }
+  .eq .ans { font-size: 90px; font-weight: 900; line-height: 1; min-width: 120px; text-align: center; }
+  .ans.q { color: var(--blue); text-shadow: 0 0 40px rgba(79,140,255,.55); }
+  .ans.a { color: var(--green); text-shadow: 0 0 44px rgba(52,245,160,.5); animation: reveal .5s cubic-bezier(.2,1.4,.4,1); }
+  @keyframes reveal { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .steps { height: 80px; display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 10px; padding: 0 10px; }
+  .steps span {
+    font-size: 19px; font-weight: 700; color: #aab0d4; padding: 6px 13px; border-radius: 12px;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.06);
+    animation: pop .35s both;
+  }
+  .steps span:last-child { color: var(--green); background: rgba(52,245,160,.1); border-color: rgba(52,245,160,.3); }
+
+  .timer-row { display: flex; justify-content: space-between; align-items: flex-end; margin: 8px 32px 0; }
+  .timer-label { font-weight: 900; font-size: 15px; letter-spacing: .4em; color: #4d5380; padding-bottom: 8px; }
+  .phase-answer .timer-label { color: var(--green); }
+  .timer-num { font-size: 46px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
+  .timer-num small { font-size: 20px; color: #5a6088; margin-left: 4px; }
+  .timer-num.warn { color: #fb7185; animation: pulse 1s infinite; }
+  .phase-answer .timer-num { color: var(--green); }
+  @keyframes pulse { 50% { opacity: .55; } }
+
+  .bar { height: 13px; margin: 6px 32px 0; border-radius: 999px; background: rgba(255,255,255,.07); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 100%; border-radius: 999px; background: linear-gradient(90deg, #8b5cf6, var(--cyan)); transition: width .12s linear; }
+  .phase-answer .bar i { background: linear-gradient(90deg, #10b981, var(--green)); }
+
+  .hint { text-align: center; margin-top: 6px; font-weight: 900; font-size: 16px; letter-spacing: .32em; color: #6a7099; height: 30px; display: flex; align-items: center; justify-content: center; }
+  .hint .rules { display: none; gap: 8px; }
+  .phase-answer .hint .say { display: none; }
+  .phase-answer .hint .rules { display: flex; }
+  .rules span {
+    letter-spacing: 0; font-size: 16px; font-weight: 800; padding: 7px 13px; border-radius: 999px;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08); color: #fff;
+  }
+  .rules b { margin-left: 4px; }
+  .rules .r1 b { color: var(--gold); } .rules .r2 b { color: var(--silver); }
+  .rules .r3 b { color: var(--bronze); } .rules .rn b { color: var(--green); }
+
+  .solvers {
+    margin: 6px 24px 0; height: 100px; overflow: hidden;
+    display: flex; flex-wrap: wrap; align-content: flex-start; justify-content: center; gap: 8px;
+  }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 5px; height: 46px;
+    border-radius: 999px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.1);
+    animation: pop .35s cubic-bezier(.2,1.4,.4,1) both;
+  }
+  .chip .pts { font-weight: 900; font-size: 20px; }
+  .chip.p1 .pts { color: var(--gold); } .chip.p2 .pts { color: var(--silver); }
+  .chip.p3 .pts { color: var(--bronze); } .chip.pn .pts { color: var(--green); }
+  .chip.p1 { border-color: rgba(251,191,36,.5); box-shadow: 0 0 18px rgba(251,191,36,.18); }
+  .chip.more { padding: 5px 16px; color: var(--muted); font-weight: 800; font-size: 18px; }
+  @keyframes pop { from { transform: scale(.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .av {
+    width: 36px; height: 36px; border-radius: 50%; flex: none; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 17px; color: #fff; text-transform: uppercase;
+  }
+  .av.sm { width: 22px; height: 22px; font-size: 12px; }
+  .av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  /* ===== Мини-чат с попытками зрителей ===== */
+  .chat { margin: 0 18px; height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; }
+  .msg {
+    flex: none; display: flex; align-items: center; gap: 9px; height: 40px; padding: 3px 14px 3px 4px;
+    border-radius: 20px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.06);
+    animation: pop .25s both;
+  }
+  .msg .av { width: 32px; height: 32px; font-size: 15px; }
+  .msg .col { min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+  .msg .mn { font-size: 12.5px; font-weight: 700; color: #8f95bd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .msg .mt { font-size: 17px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .msg.ok { border-color: rgba(52,245,160,.35); background: rgba(52,245,160,.07); }
+  .msg.ok .mt { color: var(--green); }
+
+  /* ===== Таблица лидеров ===== */
+  .board {
+    margin: 8px 18px 0; padding: 7px 14px 5px; border-radius: 22px;
+    background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.08);
+  }
+  .board-title { text-align: center; font-weight: 900; font-size: 12px; letter-spacing: .38em; color: var(--gold); margin-bottom: 3px; }
+  .lrow { display: flex; align-items: center; gap: 10px; height: 28px; animation: pop .3s both; }
+  .lrow .rk { width: 22px; text-align: center; font-weight: 900; font-size: 15px; color: var(--muted); }
+  .lrow.r1 .rk { color: var(--gold); } .lrow.r2 .rk { color: var(--silver); } .lrow.r3 .rk { color: var(--bronze); }
+  .lrow .nm { flex: 1; min-width: 0; font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lrow .gain { font-weight: 900; font-size: 14px; color: var(--green); background: rgba(52,245,160,.12); padding: 2px 9px; border-radius: 999px; }
+  .lrow .tot { font-weight: 900; font-size: 18px; min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+  .lrow.r1 .tot { color: var(--gold); }
+  .lempty { text-align: center; color: #4d5380; font-weight: 800; letter-spacing: .3em; font-size: 14px; line-height: 170px; height: 170px; }
+
+  /* ===== Панель настроек (не входит в сцену) ===== */
+  #gear {
+    position: fixed; top: 12px; right: 12px; z-index: 20; width: 44px; height: 44px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.2); background: rgba(20,22,45,.85); color: #fff; font-size: 22px;
+    cursor: pointer; opacity: 0; transition: opacity .3s;
+  }
+  body.active #gear, body.panel-open #gear { opacity: 1; }
+  #panel {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 340px; z-index: 19; overflow-y: auto;
+    background: #0e1030; border-left: 1px solid rgba(255,255,255,.12);
+    padding: 64px 18px 24px; transform: translateX(100%); transition: transform .25s;
+    font-size: 14px;
+  }
+  body.panel-open #panel { transform: none; }
+  #panel h2 { font-size: 13px; letter-spacing: .18em; color: #8f95bd; margin: 20px 0 10px; text-transform: uppercase; }
+  #panel h2:first-of-type { margin-top: 0; }
+  #panel label { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; color: #d6d9f0; }
+  #panel input, #panel select {
+    width: 130px; padding: 7px 9px; border-radius: 8px; border: 1px solid rgba(255,255,255,.18);
+    background: #161a40; color: #fff; font-size: 14px;
+  }
+  #panel input.wide { width: 100%; }
+  #panel input[type=checkbox] { width: auto; }
+  #panel input[type=range] { padding: 0; }
+  #panel button.b {
+    padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,.2);
+    background: #1d2260; color: #fff; cursor: pointer; font-size: 13px; margin: 0 6px 8px 0;
+  }
+  #panel button.b:hover { background: #2a3190; }
+  #panel .note { color: #7e84b0; font-size: 12px; line-height: 1.45; margin-bottom: 8px; }
+  #srvStatus { color: #9fe8c4; font-size: 12px; margin: 6px 0 10px; min-height: 16px; }
+  #srvStatus.err { color: #fda4af; }
+  .row { display: flex; gap: 6px; }
+</style>
+</head>
+<body>
+
+<div id="stage">
+  <div class="badge"><span class="bolt">⚡</span><span>ONLY <b>1%</b> CAN SOLVE THIS</span></div>
+  <div class="challenge">CHALLENGE <span>#<span id="num">1</span></span></div>
+
+  <div class="card">
+    <div class="card-label">
+      <span class="ph" id="phaseLabel">SOLVE IT</span>
+      <span class="dots"><i></i><i></i><i></i></span>
+      <span class="lvl easy" id="lvl">EASY</span>
+    </div>
+    <div class="expr" id="expr"></div>
+    <div class="eq">
+      <div class="sign"><i></i><i></i></div>
+      <div class="ans q" id="ans">?</div>
+    </div>
+    <div class="steps" id="steps"></div>
+  </div>
+
+  <div class="timer-row">
+    <div class="timer-label" id="timerLabel">TIME LEFT</div>
+    <div class="timer-num" id="timerNum"><span id="tsec">60</span><small>s</small></div>
+  </div>
+  <div class="bar"><i id="barFill"></i></div>
+
+  <div class="hint">
+    <span class="say">💬 COMMENT YOUR ANSWER</span>
+    <div class="rules" id="rules"></div>
+  </div>
+
+  <div class="solvers" id="solvers"></div>
+
+  <div class="chat" id="chat"></div>
+
+  <div class="board">
+    <div class="board-title">🏆 LEADERBOARD</div>
+    <div id="boardRows"></div>
+  </div>
+</div>
+
+<button id="gear" title="Настройки (S)">⚙</button>
+
+<aside id="panel">
+  <h2>Игра</h2>
+  <label>Сложность
+    <select id="setLevel">
+      <option value="easy">Лёгкий</option>
+      <option value="medium">Средний</option>
+      <option value="hard">Тяжёлый</option>
+      <option value="mix">Микс (случайно)</option>
+    </select>
+  </label>
+  <label>Время на ответ, сек <input id="setTime" type="number" min="10" max="600"></label>
+  <label>Пауза до нового примера, сек <input id="setPause" type="number" min="1" max="60"></label>
+  <div class="note">Сложность и время применяются со следующего примера.</div>
+  <div class="row">
+    <button class="b" id="btnNext">Новый пример</button>
+    <button class="b" id="btnPause">Пауза</button>
+  </div>
+
+  <h2>Чат на экране</h2>
+  <label>Сообщений в чате (0 — скрыть) <input id="setChat" type="number" min="0" max="3"></label>
+  <label>Только числа (скрыть обычные комментарии) <input id="setChatNum" type="checkbox"></label>
+  <div class="note">В чате видны комментарии зрителей: аватарка, ник и текст в две строки. Засчитанный ответ подсвечивается зелёным. При 3 сообщениях в таблице лидеров остаётся топ-3.</div>
+
+  <h2>Звук</h2>
+  <label>Звуковые эффекты <input id="setSound" type="checkbox"></label>
+  <label>Громкость <input id="setVol" type="range" min="0" max="100"></label>
+  <button class="b" id="btnSoundTest">Проверить звук</button>
+  <div class="note" id="soundHint"></div>
+  <div class="note">Чтобы зрители слышали звуки, в программе трансляции включи захват звука этого окна / браузера.</div>
+
+  <h2>Баллы</h2>
+  <label>1-е место <input id="setP1" type="number" min="0" max="100"></label>
+  <label>2-е место <input id="setP2" type="number" min="0" max="100"></label>
+  <label>3-е место <input id="setP3" type="number" min="0" max="100"></label>
+  <label>Остальные <input id="setPN" type="number" min="0" max="100"></label>
+  <button class="b" id="btnResetBoard">Сбросить лидеров</button>
+
+  <h2>Подключение к TikTok</h2>
+  <label>Ник стримера <input id="setUser" class="wide" type="text" placeholder="@username" style="width:170px"></label>
+  <div class="row">
+    <button class="b" id="btnConnect">Подключиться</button>
+    <button class="b" id="btnDisconnect">Отключить</button>
+  </div>
+  <div id="srvStatus"></div>
+  <div class="note" id="rxInfo">Получено комментариев: 0</div>
+
+  <h2>Тест без стрима</h2>
+  <div class="row">
+    <button class="b" id="btnDemo">Демо-зрители: выкл</button>
+  </div>
+  <label>Ответ как новый зритель <input id="testAns" type="text" style="width:70px"></label>
+  <button class="b" id="btnTest">Отправить ответ</button>
+
+  <h2>Горячие клавиши</h2>
+  <div class="note">S — настройки · N — новый пример · P — пауза · M — звук вкл/выкл · F — на весь экран</div>
+  <button class="b" id="btnReset">Сбросить настройки</button>
+</aside>
+
+<script src="gen.js"></script>
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage');
+
+  /* ---------- Настройки ---------- */
+  const DEFAULTS = { level: 'easy', time: 60, pause: 5, p1: 7, p2: 5, p3: 3, pN: 1, username: '', sound: true, volume: 60, chatLines: 2, chatNumOnly: false };
+  let S = loadSettings();
+  function loadSettings() {
+    try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('mathQuiz') || '{}')); }
+    catch (e) { return Object.assign({}, DEFAULTS); }
+  }
+  function saveSettings() { try { localStorage.setItem('mathQuiz', JSON.stringify(S)); } catch (e) {} }
+
+  const NUM_FIELDS = [
+    ['setTime', 'time', 10, 600], ['setPause', 'pause', 1, 60],
+    ['setP1', 'p1', 0, 100], ['setP2', 'p2', 0, 100], ['setP3', 'p3', 0, 100], ['setPN', 'pN', 0, 100], ['setChat', 'chatLines', 0, 3],
+  ];
+  function syncInputs() {
+    $('setLevel').value = S.level;
+    $('setUser').value = S.username;
+    $('setSound').checked = !!S.sound;
+    $('setVol').value = S.volume;
+    $('setChatNum').checked = !!S.chatNumOnly;
+    NUM_FIELDS.forEach(([id, key]) => { $(id).value = S[key]; });
+  }
+  NUM_FIELDS.forEach(([id, key, min, max]) => {
+    $(id).addEventListener('input', () => {
+      const v = parseInt($(id).value, 10);
+      if (isNaN(v)) return;
+      S[key] = Math.min(max, Math.max(min, v));
+      saveSettings(); renderRules();
+    });
+  });
+  $('setLevel').addEventListener('change', () => { S.level = $('setLevel').value; saveSettings(); });
+  $('setUser').addEventListener('input', () => { S.username = $('setUser').value; saveSettings(); });
+  $('btnReset').addEventListener('click', () => { S = Object.assign({}, DEFAULTS); saveSettings(); syncInputs(); renderRules(); });
+
+  const pointsFor = (rank) => rank === 1 ? S.p1 : rank === 2 ? S.p2 : rank === 3 ? S.p3 : S.pN;
+
+  function renderRules() {
+    $('rules').innerHTML =
+      `<span class="r1">1st<b>+${S.p1}</b></span><span class="r2">2nd<b>+${S.p2}</b></span>` +
+      `<span class="r3">3rd<b>+${S.p3}</b></span><span class="rn">Others<b>+${S.pN}</b></span>`;
+  }
+
+  /* ---------- Масштаб сцены ---------- */
+  function fitStage() {
+    const k = Math.min(innerWidth / 540, innerHeight / 960);
+    stage.style.transform = `translate(-50%, -50%) scale(${k})`;
+  }
+  addEventListener('resize', fitStage);
+
+  /* ---------- Аватарки ---------- */
+  function hashColor(str) {
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+    return `hsl(${h % 360}, 55%, 42%)`;
+  }
+  function avatarEl(user) {
+    const d = document.createElement('div');
+    d.className = 'av';
+    const name = String(user.name || '?');
+    const initial = () => { d.innerHTML = ''; d.textContent = name.trim().charAt(0) || '?'; d.style.background = hashColor(name); };
+    if (user.avatar) {
+      const img = document.createElement('img');
+      img.referrerPolicy = 'no-referrer';
+      img.src = user.avatar;
+      img.onerror = initial;
+      d.appendChild(img);
+    } else initial();
+    return d;
+  }
+
+  /* ---------- Звук (синтез через WebAudio, файлы не нужны) ---------- */
+  let actx = null, master = null;
+  function audio() {
+    if (!actx) {
+      try {
+        actx = new (window.AudioContext || window.webkitAudioContext)();
+        master = actx.createGain();
+        master.connect(actx.destination);
+      } catch (e) { return null; }
+    }
+    if (actx.state === 'suspended') actx.resume().catch(() => {});
+    master.gain.value = Math.min(1, Math.max(0, S.volume / 100));
+    return actx;
+  }
+  function tone(freq, at, dur, type, vol, slideTo) {
+    if (!S.sound) return;
+    const a = audio();
+    if (!a) return;
+    const t = a.currentTime + at;
+    const o = a.createOscillator();
+    const g = a.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.25, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function sfxCorrect(rank) {
+    if (rank === 1) [784, 988, 1319].forEach((f, i) => tone(f, i * 0.07, 0.28, 'triangle', 0.3));
+    else if (rank === 2) [659, 880].forEach((f, i) => tone(f, i * 0.07, 0.24, 'triangle', 0.26));
+    else if (rank === 3) [587, 740].forEach((f, i) => tone(f, i * 0.07, 0.22, 'triangle', 0.24));
+    else tone(523, 0, 0.14, 'sine', 0.14); // остальным — тихий короткий звук, чтобы не было каши
+  }
+  function sfxTick(sec) { tone(sec <= 3 ? 1175 : 880, 0, 0.06, 'square', sec <= 3 ? 0.12 : 0.07); }
+  function sfxEnd() {
+    tone(220, 0, 0.45, 'sawtooth', 0.14, 110);
+    [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.35 + i * 0.09, 0.4, 'triangle', 0.22));
+  }
+  function sfxNew() { tone(300, 0, 0.28, 'sine', 0.16, 900); tone(1200, 0.26, 0.1, 'triangle', 0.12); }
+
+  // браузер разрешает звук только после первого клика/нажатия клавиши
+  ['pointerdown', 'keydown'].forEach((ev) => addEventListener(ev, () => audio(), { passive: true }));
+  function refreshSoundHint() {
+    $('soundHint').textContent = !S.sound ? 'Звук выключен'
+      : (!actx || actx.state !== 'running') ? 'Кликни один раз по странице — браузер разрешит звук'
+      : 'Звук включён ✓';
+  }
+  setInterval(refreshSoundHint, 1000);
+  $('setSound').addEventListener('change', () => { S.sound = $('setSound').checked; saveSettings(); audio(); refreshSoundHint(); });
+  $('setVol').addEventListener('input', () => { S.volume = parseInt($('setVol').value, 10) || 0; saveSettings(); audio(); });
+  $('btnSoundTest').addEventListener('click', () => { audio(); sfxCorrect(1); });
+
+  /* ---------- Таблица лидеров ---------- */
+  let B = loadBoard();
+  function loadBoard() {
+    try { return JSON.parse(localStorage.getItem('mathQuizBoard') || '{}') || {}; } catch (e) { return {}; }
+  }
+  function saveBoard() {
+    try {
+      const ids = Object.keys(B);
+      if (ids.length > 300) { ids.sort((a, b) => B[b].total - B[a].total); ids.slice(300).forEach((id) => delete B[id]); }
+      localStorage.setItem('mathQuizBoard', JSON.stringify(B));
+    } catch (e) {}
+  }
+  // баллы раунда попадают в таблицу один раз: в конце раунда или при пропуске примера
+  function commitRound() {
+    if (!R || R.committed) return;
+    R.committed = true;
+    const now = Date.now();
+    R.solved.forEach((s) => {
+      const e = B[s.id] || (B[s.id] = { name: s.name, avatar: '', total: 0, t: 0 });
+      e.name = s.name;
+      if (s.avatar) e.avatar = s.avatar;
+      e.total += s.pts;
+      e.t = now;
+    });
+    if (R.solved.length) saveBoard();
+  }
+  function topBoard(n) {
+    return Object.keys(B).map((id) => Object.assign({ id }, B[id]))
+      .sort((a, b) => b.total - a.total || a.t - b.t).slice(0, n);
+  }
+  function renderBoard(showDelta) {
+    const rows = $('boardRows');
+    rows.innerHTML = '';
+    const top = topBoard(boardN());
+    if (!top.length) {
+      const h = boardN() * 28;
+      rows.innerHTML = `<div class="lempty" style="height:${h}px;line-height:${h}px">NO SCORES YET</div>`;
+      return;
+    }
+    const gains = {};
+    if (showDelta && R) R.solved.forEach((s) => { gains[s.id] = s.pts; });
+    top.forEach((u, i) => {
+      const r = document.createElement('div');
+      r.className = 'lrow r' + (i + 1);
+      const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = i + 1;
+      const av = avatarEl(u); av.classList.add('sm');
+      const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = u.name;
+      r.append(rk, av, nm);
+      if (gains[u.id]) { const g = document.createElement('span'); g.className = 'gain'; g.textContent = '+' + gains[u.id]; r.appendChild(g); }
+      const tt = document.createElement('span'); tt.className = 'tot'; tt.textContent = u.total;
+      r.appendChild(tt);
+      rows.appendChild(r);
+    });
+  }
+  $('btnResetBoard').addEventListener('click', () => {
+    B = {}; saveBoard();
+    renderBoard(false);
+  });
+
+  // сколько строк лидеров помещается: чем больше сообщений в чате, тем меньше места
+  function boardN() {
+    const extra = Math.max(0, (S.chatLines | 0) - 2);
+    return Math.max(2, 5 - Math.ceil(extra * 44 / 28));
+  }
+
+  /* ---------- Мини-чат с попытками зрителей ---------- */
+  const chatBox = $('chat');
+  const CHAT_ROW = 44; // высота одного сообщения вместе с отступом
+  function applyChatLayout() {
+    const n = Math.max(0, S.chatLines | 0);
+    chatBox.style.height = n ? (n * CHAT_ROW - 4) + 'px' : '0';
+    chatBox.style.marginTop = n ? '8px' : '0';
+    while (chatBox.children.length > n) chatBox.removeChild(chatBox.lastChild);
+  }
+  function clearChat() { chatBox.innerHTML = ''; }
+  function pushChat(m, ok) {
+    const n = S.chatLines | 0;
+    if (!n) return;
+    const text = String(m.text || '').trim();
+    if (!text) return;
+    if (S.chatNumOnly && !/^[=\s]*[-−–—]?\s*\d+$/.test(text)) return; // режим «только числа»
+    const row = document.createElement('div');
+    row.className = 'msg' + (ok ? ' ok' : '');
+    const av = avatarEl({ name: m.name, avatar: m.avatar });
+    const col = document.createElement('div'); col.className = 'col';
+    const mn = document.createElement('span'); mn.className = 'mn'; mn.textContent = m.name || 'viewer';
+    const mt = document.createElement('span'); mt.className = 'mt'; mt.textContent = (ok ? '✓ ' : '') + text.slice(0, 60);
+    col.append(mn, mt);
+    row.append(av, col);
+    chatBox.insertBefore(row, chatBox.firstChild); // новое сообщение сверху, старые уходят вниз
+    while (chatBox.children.length > n) chatBox.removeChild(chatBox.lastChild);
+  }
+  // единая точка входа для сообщений: сначала подсчёт баллов, потом показ в чате
+  let rxCount = 0;
+  function onMessage(m) {
+    rxCount += 1;
+    $('rxInfo').textContent = `Получено комментариев: ${rxCount}. Последний: ${m.name || '?'} — ${String(m.text || '').slice(0, 40)}`;
+    const before = R ? R.solved.length : 0;
+    handleChat(m);
+    pushChat(m, !!R && R.solved.length > before);
+  }
+  $('setChat').addEventListener('input', () => { applyChatLayout(); renderBoard(G.phase === 'answer'); });
+  $('setChatNum').addEventListener('change', () => { S.chatNumOnly = $('setChatNum').checked; saveSettings(); });
+
+  /* ---------- Игровой цикл ---------- */
+  const MAX_CHIPS = 9;
+  const G = { phase: 'idle', n: 0, deadline: 0, total: 60, paused: false, pausedLeft: 0, lastText: '' };
+  let R = null; // текущий раунд
+  let demoOn = false;
+  let demoTimers = [];
+
+  function pickLevel() {
+    if (S.level !== 'mix') return S.level;
+    const r = Math.random();
+    return r < 0.3 ? 'easy' : r < 0.7 ? 'medium' : 'hard';
+  }
+
+  function renderExpr(tokens) {
+    const el = $('expr');
+    el.innerHTML = '';
+    tokens.forEach((t) => {
+      const s = document.createElement('span');
+      if (typeof t === 'number') s.textContent = t;
+      else if (t === '(' || t === ')') { s.className = 'par'; s.textContent = t; }
+      else { s.className = 'op'; s.textContent = t; }
+      el.appendChild(s);
+    });
+    let size = 88;
+    el.style.fontSize = size + 'px';
+    while (el.scrollWidth > el.clientWidth && size > 30) { size -= 4; el.style.fontSize = size + 'px'; }
+  }
+
+  function newRound() {
+    commitRound();
+    clearChat();
+    clearDemo();
+    const level = pickLevel();
+    const g = MathGen.generate(level, G.lastText);
+    G.lastText = g.text;
+    G.n += 1;
+    R = { level, answer: g.answer, steps: g.steps, solved: [], solvedIds: new Set(), overflow: null };
+
+    stage.classList.remove('phase-answer');
+    $('num').textContent = G.n;
+    $('phaseLabel').textContent = 'SOLVE IT';
+    $('lvl').textContent = level.toUpperCase();
+    $('lvl').className = 'lvl ' + level;
+    $('ans').className = 'ans q';
+    $('ans').textContent = '?';
+    $('steps').innerHTML = '';
+    $('solvers').innerHTML = '';
+    $('timerLabel').textContent = 'TIME LEFT';
+    renderExpr(g.tokens);
+
+    renderBoard(false);
+    if (G.n > 1) sfxNew();
+    G.lastSec = -1;
+    G.phase = 'question';
+    G.total = S.time;
+    G.deadline = Date.now() + S.time * 1000;
+    G.paused = false;
+    $('btnPause').textContent = 'Пауза';
+    if (demoOn) scheduleDemo();
+    tick();
+  }
+
+  function endRound() {
+    clearDemo();
+    G.phase = 'answer';
+    commitRound();
+    renderBoard(true);
+    sfxEnd();
+    stage.classList.add('phase-answer');
+    $('phaseLabel').textContent = 'ANSWER';
+    $('ans').className = 'ans a';
+    $('ans').textContent = R.answer;
+    $('timerLabel').textContent = 'NEXT QUESTION IN';
+    const box = $('steps');
+    box.innerHTML = '';
+    R.steps.slice(0, 5).forEach((st, i) => {
+      const s = document.createElement('span');
+      s.textContent = `${st.a} ${st.op} ${st.b} = ${st.r}`;
+      s.style.animationDelay = (i * 0.12) + 's';
+      box.appendChild(s);
+    });
+    G.total = S.pause;
+    G.deadline = Date.now() + S.pause * 1000;
+    tick();
+  }
+
+  function updateTimer(left) {
+    const sec = Math.ceil(left);
+    if (G.phase === 'question' && sec > 0 && sec <= 10 && sec !== G.lastSec) sfxTick(sec);
+    G.lastSec = sec;
+    $('tsec').textContent = sec;
+    $('barFill').style.width = (G.total > 0 ? Math.max(0, Math.min(1, left / G.total)) * 100 : 0) + '%';
+    $('timerNum').classList.toggle('warn', G.phase === 'question' && left <= 10);
+  }
+
+  function tick() {
+    if (G.paused || G.phase === 'idle') return;
+    const left = Math.max(0, G.deadline - Date.now()) / 1000;
+    updateTimer(left);
+    if (left <= 0) { G.phase === 'question' ? endRound() : newRound(); }
+  }
+  setInterval(tick, 100);
+
+  function togglePause() {
+    if (G.phase === 'idle') return;
+    if (!G.paused) { G.paused = true; G.pausedLeft = Math.max(0, G.deadline - Date.now()); $('btnPause').textContent = 'Продолжить'; }
+    else { G.paused = false; G.deadline = Date.now() + G.pausedLeft; $('btnPause').textContent = 'Пауза'; }
+  }
+
+  /* ---------- Ответы зрителей ---------- */
+  function addChip(s) {
+    const box = $('solvers');
+    if (R.solved.length > MAX_CHIPS) {
+      if (!R.overflow) { R.overflow = document.createElement('div'); R.overflow.className = 'chip more'; box.appendChild(R.overflow); }
+      R.overflow.textContent = '+' + (R.solved.length - MAX_CHIPS);
+      return;
+    }
+    const c = document.createElement('div');
+    c.className = 'chip ' + (s.rank <= 3 ? 'p' + s.rank : 'pn');
+    c.appendChild(avatarEl(s));
+    const p = document.createElement('span');
+    p.className = 'pts';
+    p.textContent = '+' + s.pts;
+    c.appendChild(p);
+    box.appendChild(c);
+  }
+
+  function handleChat(m) {
+    if (!R || G.phase !== 'question' || G.paused) return;
+    const t = String(m.text || '').trim().replace(/[−–—]/g, '-').replace(/^=\s*/, '').replace(/\s+/g, '');
+    if (!/^-?\d+$/.test(t)) return;
+    if (parseInt(t, 10) !== R.answer) return;
+    const id = String(m.id || m.name);
+    if (R.solvedIds.has(id)) return;
+    R.solvedIds.add(id);
+    const rank = R.solved.length + 1;
+    const s = { id, name: m.name || 'viewer', avatar: m.avatar || '', rank, pts: pointsFor(rank) };
+    R.solved.push(s);
+    addChip(s);
+    sfxCorrect(rank);
+  }
+
+  /* ---------- Демо-зрители ---------- */
+  const DEMO_NAMES = ['alex', 'dana', 'marat', 'lorn', 'sveta', 'nick', 'aigerim', 'tom', 'kira', 'bek', 'mila', 'zhan', 'oleg', 'ayana', 'ruslan', 'ivy', 'sam', 'nur', 'vlad', 'eva', 'dias', 'lena', 'kai', 'zara'];
+  function clearDemo() { demoTimers.forEach(clearTimeout); demoTimers = []; }
+  function scheduleDemo() {
+    clearDemo();
+    const count = 8 + Math.floor(Math.random() * 14);
+    const maxMs = Math.max(2000, (S.time - 3) * 1000);
+    for (let i = 0; i < count; i++) {
+      const name = DEMO_NAMES[i % DEMO_NAMES.length] + (i >= DEMO_NAMES.length ? i : '');
+      const delay = 1500 + Math.pow(Math.random(), 1.6) * maxMs;
+      const good = Math.random() < 0.65;
+      const ans = R.answer;
+      demoTimers.push(setTimeout(() => onMessage({ id: 'demo-' + name, name, avatar: '', text: String(good ? ans : ans + 1 + Math.floor(Math.random() * 5)) }), delay));
+    }
+  }
+  $('btnDemo').addEventListener('click', () => {
+    demoOn = !demoOn;
+    $('btnDemo').textContent = 'Демо-зрители: ' + (demoOn ? 'вкл' : 'выкл');
+    if (demoOn && G.phase === 'question') scheduleDemo(); else if (!demoOn) clearDemo();
+  });
+  $('btnTest').addEventListener('click', () => {
+    const v = $('testAns').value;
+    const n = Math.floor(Math.random() * 100000);
+    onMessage({ id: 'test-' + n, name: 'test' + (n % 100), avatar: '', text: v });
+    $('testAns').value = '';
+  });
+  $('testAns').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('btnTest').click(); });
+
+  /* ---------- Связь с локальным сервером (TikTok) ---------- */
+  function setSrv(text, err) { const el = $('srvStatus'); el.textContent = text; el.className = err ? 'err' : ''; }
+  function showStatus(st) {
+    const map = { idle: 'Не подключено', connecting: 'Подключаюсь… ', connected: 'Подключено ✓ ', disconnected: 'Отключено ', error: 'Ошибка: ' };
+    setSrv((map[st.state] || '') + (st.message || ''), st.state === 'error');
+  }
+  // Если страница открыта с localhost — сервер рядом ('').
+  // Если открыта с GitHub Pages — ходим на локальный сервер на этом же компьютере.
+  const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
+  const API = LOCAL_HOSTS.includes(location.hostname) ? '' : 'http://localhost:3000';
+  function connectEvents() {
+    if (!location.protocol.startsWith('http')) {
+      setSrv('Открыто как файл: работает только демо. Для TikTok запусти start.bat', true);
+      return;
+    }
+    const es = new EventSource(API + '/events');
+    es.addEventListener('chat', (e) => onMessage(JSON.parse(e.data)));
+    es.addEventListener('status', (e) => showStatus(JSON.parse(e.data)));
+    es.onerror = () => setSrv('Нет связи с локальным сервером (' + (API || location.origin) + '). Запусти start.bat и не закрывай чёрное окно. Если браузер спросит доступ к локальной сети — разреши.', true);
+  }
+  function post(url, body) {
+    return fetch(API + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+      .catch(() => setSrv('Сервер недоступен. Запусти start.bat', true));
+  }
+  $('btnConnect').addEventListener('click', () => post('/api/connect', { username: S.username }));
+  $('btnDisconnect').addEventListener('click', () => post('/api/disconnect'));
+
+  /* ---------- Управление ---------- */
+  $('btnNext').addEventListener('click', newRound);
+  $('btnPause').addEventListener('click', togglePause);
+  $('gear').addEventListener('click', () => document.body.classList.toggle('panel-open'));
+
+  addEventListener('keydown', (e) => {
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (k === 's') document.body.classList.toggle('panel-open');
+    else if (k === 'n') newRound();
+    else if (k === 'p') togglePause();
+    else if (k === 'm') { S.sound = !S.sound; saveSettings(); syncInputs(); refreshSoundHint(); }
+    else if (k === 'f') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  });
+
+  // кнопка-шестерёнка видна только пока двигаешь мышкой
+  let idleTimer = null;
+  addEventListener('mousemove', () => {
+    document.body.classList.add('active');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(() => document.body.classList.remove('active'), 2500);
+  });
+
+  /* ---------- Старт ---------- */
+  syncInputs();
+  renderRules();
+  fitStage();
+  applyChatLayout();
+  connectEvents();
+  newRound();
+})();
+</script>
+</body>
+</html>
