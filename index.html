@@ -723,7 +723,11 @@
   // Если страница открыта с localhost — сервер рядом ('').
   // Если открыта с GitHub Pages — ходим на локальный сервер на этом же компьютере.
   const LOCAL_HOSTS = ['localhost', '127.0.0.1', '[::1]'];
-  const API = LOCAL_HOSTS.includes(location.hostname) ? '' : 'http://localhost:3000';
+  // ?api=https://....trycloudflare.com — адрес туннеля, если localhost для страницы недоступен
+  const apiParam = new URLSearchParams(location.search).get('api');
+  const API = apiParam && /^https?:\/\//i.test(apiParam)
+    ? apiParam.replace(/\/+$/, '')
+    : (LOCAL_HOSTS.includes(location.hostname) ? '' : 'http://localhost:3000');
   function connectEvents() {
     if (!location.protocol.startsWith('http')) {
       setSrv('Открыто как файл: работает только демо. Для TikTok запусти start.bat', true);
@@ -732,13 +736,20 @@
     const es = new EventSource(API + '/events');
     es.addEventListener('chat', (e) => onMessage(JSON.parse(e.data)));
     es.addEventListener('status', (e) => showStatus(JSON.parse(e.data)));
+    // ссылка вида ...?user=ник сама подключает стрим (удобно для источника в LIVE Studio)
+    const urlUser = new URLSearchParams(location.search).get('user');
+    if (urlUser) {
+      S.username = urlUser.replace(/^@/, '').trim();
+      saveSettings(); syncInputs();
+      es.addEventListener('open', () => post('/api/connect', { username: S.username }));
+    }
     es.onerror = () => setSrv('Нет связи с локальным сервером (' + (API || location.origin) + '). Запусти start.bat и не закрывай чёрное окно. Если браузер спросит доступ к локальной сети — разреши.', true);
   }
   function post(url, body) {
     return fetch(API + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
       .catch(() => setSrv('Сервер недоступен. Запусти start.bat', true));
   }
-  $('btnConnect').addEventListener('click', () => post('/api/connect', { username: S.username }));
+  $('btnConnect').addEventListener('click', () => post('/api/connect', { username: S.username, force: true }));
   $('btnDisconnect').addEventListener('click', () => post('/api/disconnect'));
 
   /* ---------- Управление ---------- */
